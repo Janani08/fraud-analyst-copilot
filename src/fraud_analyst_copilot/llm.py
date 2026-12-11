@@ -53,6 +53,8 @@ Requirements:
 - Cite source IDs for regulatory guidance.
 - Distinguish observed facts from interpretations.
 - Acknowledge missing information.
+- Missing account history is insufficient evidence, not evidence of unusual behavior.
+- Do not infer customer behavior without supporting observations.
 - Never treat a risk score as proof of fraud.
 - Never claim regulatory compliance.
 - Do not authorize, block or reject transactions.
