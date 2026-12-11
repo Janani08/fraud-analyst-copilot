@@ -224,3 +224,6 @@ __marimo__/
 
 # Raw datasets
 /data/raw/
+
+# Generated model artifacts
+/artifacts/
