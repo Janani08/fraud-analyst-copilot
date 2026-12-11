@@ -1,0 +1,47 @@
+[
+  {
+    "id": "EU-001",
+    "title": "Transaction monitoring",
+    "source": "Commission Delegated Regulation (EU) 2018/389",
+    "section": "Article 2(1)",
+    "source_type": "regulation",
+    "url": "https://eur-lex.europa.eu/eli/reg_del/2018/389/oj/eng",
+    "text": "Payment service providers must implement monitoring mechanisms to identify unauthorized or fraudulent payments, considering characteristics of normal customer activity."
+  },
+  {
+    "id": "EU-002",
+    "title": "Transaction risk factors",
+    "source": "Commission Delegated Regulation (EU) 2018/389",
+    "section": "Article 2(2)",
+    "source_type": "regulation",
+    "url": "https://eur-lex.europa.eu/eli/reg_del/2018/389/oj/eng",
+    "text": "Transaction monitoring must consider payment amount, compromised authentication credentials, established fraud patterns, malware indicators and abnormal device or software usage where applicable."
+  },
+  {
+    "id": "EU-003",
+    "title": "Abnormal spending and behavioral patterns",
+    "source": "Commission Delegated Regulation (EU) 2018/389",
+    "section": "Article 18(2)(c)",
+    "source_type": "regulation",
+    "url": "https://eur-lex.europa.eu/eli/reg_del/2018/389/2023-09-12/eng",
+    "text": "When assessing eligibility for transaction risk analysis exemptions from strong customer authentication, providers must consider unusual spending behavior, known fraud scenarios and other specified risk indicators."
+  },
+  {
+    "id": "EBA-001",
+    "title": "Payment fraud classification",
+    "source": "European Banking Authority",
+    "section": "Single Rulebook Q&A 2019_5039",
+    "source_type": "regulatory_guidance",
+    "url": "https://www.eba.europa.eu/single-rule-book-qa/qna/view/publicId/2019_5039",
+    "text": "Payment fraud reporting distinguishes unauthorized payment transactions from fraud involving manipulation of the payer."
+  },
+  {
+    "id": "EBA-002",
+    "title": "Emerging payment fraud patterns",
+    "source": "EBA and ECB 2025 Report on Payment Fraud",
+    "section": "Report announcement, December 2025",
+    "source_type": "industry_research",
+    "url": "https://www.eba.europa.eu/publications-and-media/press-releases/joint-eba-ecb-report-payment-fraud-strong-authentication-remains-effective-fraudsters-are-adapting",
+    "text": "Strong customer authentication remains effective against certain fraud types, but growing payer manipulation highlights the need for additional fraud mitigation approaches."
+  }
+]
