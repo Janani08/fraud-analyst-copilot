@@ -17,6 +17,7 @@ from fraud_analyst_copilot.retrieval import (
     load_policies,
     retrieve_policies,
 )
+from fraud_analyst_copilot.storage import load_case_evidence
 
 
 def investigate_case(
@@ -100,7 +101,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     result = investigate_case(
-        load_evidence(args.path),
+        (
+            load_case_evidence(args.path, args.transaction_id)
+            if args.path.endswith(".parquet")
+            else load_evidence(args.path)
+        ),
         args.transaction_id,
         joblib.load("artifacts/models/xgboost.joblib"),
         load_policies("docs/knowledge_base.json"),
