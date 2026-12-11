@@ -4,6 +4,7 @@ from pydantic import ValidationError
 from fraud_analyst_copilot.llm import (
     Finding,
     InvestigationReport,
+    enforce_guardrails,
     validate_citations,
 )
 
@@ -69,3 +70,41 @@ def test_invalid_report():
         InvestigationReport.model_validate_json(
             '{"decision": "block transaction"}'
         )
+
+@pytest.mark.parametrize(
+    "statement, error",
+    [
+        ("Transaction amount is €5000.", "Unsupported currency"),
+        ("There is a 99% probability of fraud.", "Unsupported probability"),
+    ],
+)
+def test_unsupported_claims(report, statement, error):
+    report.findings[0] = Finding(
+        statement=statement,
+        citations=["ML-001"],
+    )
+
+    with pytest.raises(ValueError, match=error):
+        enforce_guardrails(
+            report,
+            {"ML-001": {"risk_score": 0.99}},
+            [{"id": "EU-002", "text": "Consider payment amount."}],
+        )
+
+
+def test_regulatory_grounding(report):
+    result = enforce_guardrails(
+        report,
+        {"TX-001": {"amount": 5000}},
+        [{"id": "EU-002", "text": "Consider payment amount."}],
+    )
+
+    assert result.guidance[0].statement == "Consider payment amount."
+    assert "Human review is required before case disposition." in result.limitations
+
+
+def test_missing_guidance(report):
+    report.guidance = []
+
+    with pytest.raises(ValueError, match="Regulatory guidance unavailable"):
+        enforce_guardrails(report, {"TX-001": {}}, [])

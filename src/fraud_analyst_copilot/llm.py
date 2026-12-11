@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 
 from groq import Groq
 from pydantic import BaseModel, ConfigDict, Field
@@ -36,6 +37,59 @@ def validate_citations(report, evidence, policies):
 
     return report
 
+def enforce_guardrails(report, evidence, policies):
+    validate_citations(report, evidence, policies)
+
+    if not policies or not report.guidance:
+        raise ValueError("Regulatory guidance unavailable")
+
+    for finding in report.findings:
+        if re.search(
+            r"[€$£]|\b(EUR|USD|GBP|euros?|dollars?|pounds?)\b",
+            finding.statement,
+            re.IGNORECASE,
+        ):
+            raise ValueError("Unsupported currency claim")
+
+        if "ML-001" in finding.citations and re.search(
+            r"%|\b(probability|probabilities|likelihood|chance)\b",
+            finding.statement,
+            re.IGNORECASE,
+        ):
+            raise ValueError("Unsupported probability claim")
+
+    source_text = {
+        policy["id"]: policy["text"]
+        for policy in policies
+    }
+
+    selected_ids = dict.fromkeys(
+        citation
+        for finding in report.guidance
+        for citation in finding.citations
+    )
+
+    guidance = [
+        Finding(
+            statement=source_text[source_id],
+            citations=[source_id],
+        )
+        for source_id in selected_ids
+    ]
+
+    limitations = list(dict.fromkeys([
+        *report.limitations,
+        "Dataset currency is unspecified.",
+        "Risk scores are not calibrated fraud probabilities.",
+        "Missing account history is insufficient evidence of fraud.",
+        "Human review is required before case disposition.",
+    ]))
+
+    return report.model_copy(update={
+        "guidance": guidance,
+        "limitations": limitations,
+    })
+
 
 def generate_report(evidence, policies, client=None):
     if client is None:
@@ -59,6 +113,10 @@ Requirements:
 - Never claim regulatory compliance.
 - Do not authorize, block or reject transactions.
 - Produce JSON matching the supplied schema.
+- The dataset does not specify currency. Do not assign one.
+- Describe model risk scores without probability or likelihood claims.
+- Do not interpret risk scores as percentages of fraud probability.
+- Do not extend regulatory guidance beyond the supplied source.
 """
 
     payload = {
@@ -81,4 +139,4 @@ Requirements:
 
     report = InvestigationReport.model_validate_json(content)
 
-    return validate_citations(report, evidence, policies)
+    return enforce_guardrails(report, evidence, policies)
