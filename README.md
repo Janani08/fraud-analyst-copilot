@@ -66,6 +66,27 @@ The project uses the [PaySim synthetic financial transaction dataset](https://ww
 | Review rate | 0.9969% |
 
 All transactions remain accessible for investigation by transaction ID. The alert queue prioritizes transactions from the held-out test partition using an assumed review capacity of 1%.
+### Review Capacity
+
+Review capacity represents the proportion of transactions that fraud analysts can investigate given limited time and operational resources.
+
+This project assumes a review capacity of 1%, prioritizing transactions with the highest model risk scores. The decision threshold is selected to maximize fraud detection within this constraint.
+
+Of the 123,580 held-out transactions, 1,232 are flagged for investigation, resulting in a review rate of 0.9969%.
+
+The 1% capacity is a configurable experimental assumption rather than an industry-defined threshold.
+
+## Regulatory Knowledge Base
+
+The RAG knowledge base draws on European financial fraud regulations and guidance, including:
+
+- Commission Delegated Regulation (EU) 2018/389 — transaction monitoring, fraud risk factors and strong customer authentication.
+- European Banking Authority (EBA) Single Rulebook Q&A — payment fraud classification.
+- EBA and ECB 2025 Report on Payment Fraud — emerging fraud patterns and authentication risks.
+
+Each knowledge base entry includes its source, regulatory reference, summary and original publication link. Retrieved guidance is cited in the investigation report.
+
+[View knowledge base](docs/knowledge_base.json)
 
 ## Technology Stack
 
