@@ -37,6 +37,11 @@ def main():
         )[:, 1],
     }
 
+    models["amount_rule"] = np.where(
+        val["type"].isin(["CASH_OUT", "TRANSFER"]),
+        amounts,
+        -1.0,
+    )
     results = []
 
     for name, scores in models.items():
