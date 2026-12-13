@@ -20,6 +20,58 @@ from fraud_analyst_copilot.retrieval import (
 from fraud_analyst_copilot.storage import load_case_evidence
 
 
+def collect_case_evidence(
+    transactions,
+    transaction_id,
+    model,
+    use_recipient_history=False,
+):
+    if transaction_id not in transactions.index:
+        raise ValueError("Transaction not found")
+
+    transaction = transactions.loc[transaction_id]
+
+    features = (
+        build_case_features(transactions, transaction_id)
+        if use_recipient_history
+        else build_features(transactions.loc[[transaction_id]])
+    )
+
+    score = float(model.predict_proba(features)[0, 1])
+
+    contributions, _ = explain_predictions(model, features)
+
+    history = investigate_transaction(
+        transactions, transaction_id
+    )
+
+    return {
+        "TX-001": {
+            "transaction_id": int(transaction_id),
+            "step": int(transaction["step"]),
+            "type": str(transaction["type"]),
+            "amount": float(transaction["amount"]),
+        },
+        "ML-001": {
+            "risk_score": score,
+            "calibrated_probability": False,
+        },
+        "HIST-001": history,
+        "SHAP-001": {
+            "scale": "log_odds",
+            "contributions": contributions.iloc[0].to_dict(),
+        },
+        "LIMIT-001": {
+            "synthetic_dataset": True,
+            "unavailable": [
+                "authentication data",
+                "device information",
+                "customer location",
+            ],
+        },
+    }
+
+
 def investigate_case(
     transactions,
     transaction_id,
@@ -29,60 +81,29 @@ def investigate_case(
     reporter=generate_report,
     use_recipient_history=False,
 ):
-    if transaction_id not in transactions.index:
-        raise ValueError("Transaction not found")
-
-    transaction = transactions.loc[transaction_id]
-    features = (
-        build_case_features(transactions, transaction_id)
-        if use_recipient_history
-        else build_features(transactions.loc[[transaction_id]])
+    evidence = collect_case_evidence(
+        transactions,
+        transaction_id,
+        model,
+        use_recipient_history=use_recipient_history,
     )
-    score = float(model.predict_proba(features)[0, 1])
-
-    def history_tool():
-        return {
-            "HIST-001": investigate_transaction(
-                transactions, transaction_id
-            )
-        }
-
-    def shap_tool():
-        contributions, _ = explain_predictions(model, features)
-
-        return {
-            "SHAP-001": {
-                "scale": "log_odds",
-                "contributions": contributions.iloc[0].to_dict(),
-            }
-        }
 
     tools = {
-        "history": history_tool,
-        "shap": shap_tool,
-        "retrieve": lambda query: retrieve_policies(query, policies),
+        "history": lambda: {
+            "HIST-001": evidence["HIST-001"]
+        },
+        "shap": lambda: {
+            "SHAP-001": evidence["SHAP-001"]
+        },
+        "retrieve": lambda query: retrieve_policies(
+            query, policies
+        ),
     }
 
     initial_state = {
         "evidence": {
-            "TX-001": {
-                "transaction_id": int(transaction_id),
-                "step": int(transaction["step"]),
-                "type": str(transaction["type"]),
-                "amount": float(transaction["amount"]),
-            },
-            "ML-001": {
-                "risk_score": score,
-                "calibrated_probability": False,
-            },
-            "LIMIT-001": {
-                "synthetic_dataset": True,
-                "unavailable": [
-                    "authentication data",
-                    "device information",
-                    "customer location",
-                ],
-            },
+            key: evidence[key]
+            for key in ["TX-001", "ML-001", "LIMIT-001"]
         },
         "policies": [],
         "trace": [],
@@ -95,7 +116,6 @@ def investigate_case(
     )
 
     return agent.invoke(initial_state)
-
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
