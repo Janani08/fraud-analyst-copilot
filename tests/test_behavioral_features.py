@@ -1,7 +1,13 @@
 import duckdb
+import pandas as pd
 import pytest
 
 from fraud_analyst_copilot.behavioral_features import HISTORY_SQL
+from fraud_analyst_copilot.features import (
+    RECIPIENT_FEATURES,
+    build_case_features,
+    make_features,
+)
 
 
 def test_temporal_history():
@@ -22,6 +28,25 @@ def test_temporal_history():
 
         df = con.execute(HISTORY_SQL).df()
         df = df.set_index("transaction_id")
+
+        transactions = con.execute("SELECT * FROM transactions").df().set_index("transaction_id")
+
+        for transaction_id in df.index:
+            expected = make_features(
+                df.loc[[transaction_id]],
+                RECIPIENT_FEATURES,
+            )
+
+            actual = build_case_features(
+                transactions,
+                transaction_id,
+            )
+
+            pd.testing.assert_frame_equal(
+                actual,
+                expected,
+                check_index_type=False,
+            )
 
         # No previous transactions
         assert df.loc[0, "sender_count"] == 0

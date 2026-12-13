@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import duckdb
 import joblib
 import pandas as pd
@@ -42,21 +44,26 @@ def main():
     val = load_partition(TRAIN_END, VALIDATION_END)
     test = load_test()
 
-    baseline = joblib.load("artifacts/models/xgboost.joblib")
     optimized = joblib.load(OUTPUT_DIR / "deeper_trees.joblib")
 
     models = {
-        "baseline": (
+    "optimized": (
+        optimized,
+        make_features(val, RECIPIENT_FEATURES),
+        make_features(test, RECIPIENT_FEATURES),
+    ),
+    }
+
+    baseline_path = Path("artifacts/models/xgboost.joblib")
+
+    if baseline_path.exists():
+        baseline = joblib.load(baseline_path)
+
+        models["baseline"] = (
             baseline,
             build_features(val),
             build_features(test),
-        ),
-        "optimized": (
-            optimized,
-            make_features(val, RECIPIENT_FEATURES),
-            make_features(test, RECIPIENT_FEATURES),
-        ),
-    }
+        )
 
     results = []
     fraud = test["isFraud"].eq(1).to_numpy()

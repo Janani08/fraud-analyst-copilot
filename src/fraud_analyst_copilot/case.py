@@ -7,7 +7,7 @@ import joblib
 
 from fraud_analyst_copilot.agent import build_agent, choose_tool
 from fraud_analyst_copilot.explainability import explain_predictions
-from fraud_analyst_copilot.features import build_features
+from fraud_analyst_copilot.features import build_case_features, build_features
 from fraud_analyst_copilot.investigation import (
     investigate_transaction,
     load_evidence,
@@ -27,13 +27,16 @@ def investigate_case(
     policies,
     selector=choose_tool,
     reporter=generate_report,
+    use_recipient_history=False,
 ):
     if transaction_id not in transactions.index:
         raise ValueError("Transaction not found")
 
     transaction = transactions.loc[transaction_id]
-    features = build_features(
-        transactions.loc[[transaction_id]]
+    features = (
+        build_case_features(transactions, transaction_id)
+        if use_recipient_history
+        else build_features(transactions.loc[[transaction_id]])
     )
     score = float(model.predict_proba(features)[0, 1])
 
@@ -107,8 +110,9 @@ if __name__ == "__main__":
             else load_evidence(args.path)
         ),
         args.transaction_id,
-        joblib.load("artifacts/models/xgboost.joblib"),
+        joblib.load("artifacts/experiments/deeper_trees.joblib"),
         load_policies("docs/knowledge_base.json"),
+        use_recipient_history=True,
     )
 
     print("\n--- AGENT EXECUTION TRACE ---")

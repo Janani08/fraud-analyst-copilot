@@ -35,3 +35,40 @@ def split_transactions(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
         ],
         "test": df.loc[df["step"] > VALIDATION_END],
     }
+
+RECIPIENT_FEATURES = [
+    "recipient_count",
+    "recipient_avg_amount",
+    "recipient_max_amount",
+    "recipient_count_24h",
+]
+
+
+def make_features(df, extra_features):
+    return pd.concat(
+        [
+            build_features(df).astype("float32"),
+            df[extra_features].astype("float32"),
+        ],
+        axis=1,
+    )
+
+
+def build_case_features(transactions, transaction_id):
+    current = transactions.loc[[transaction_id]].copy()
+    step = current["step"].iloc[0]
+    recipient = current["nameDest"].iloc[0]
+
+    history = transactions[
+        (transactions["nameDest"] == recipient)
+        & (transactions["step"] < step)
+    ]
+
+    current["recipient_count"] = len(history)
+    current["recipient_avg_amount"] = history["amount"].mean()
+    current["recipient_max_amount"] = history["amount"].max()
+    current["recipient_count_24h"] = (
+        history["step"] >= step - 24
+    ).sum()
+
+    return make_features(current, RECIPIENT_FEATURES)

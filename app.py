@@ -14,10 +14,10 @@ from fraud_analyst_copilot.retrieval import load_policies
 from fraud_analyst_copilot.storage import load_case_evidence
 
 TRANSACTIONS_PATH = "artifacts/transactions.parquet"
-QUEUE_PATH = "artifacts/alert_queue.parquet"
-MODEL_PATH = "artifacts/xgboost.ubj"
+QUEUE_PATH = "artifacts/alert_queue_v2.parquet"
+MODEL_PATH = "artifacts/xgboost_v2.ubj"
 
-MODEL_VERSION = "xgboost-v0.1"
+MODEL_VERSION = "xgboost-v0.2"
 LLM_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
 st.set_page_config(
@@ -178,6 +178,7 @@ if st.button(
                 int(transaction_id),
                 load_model(),
                 load_knowledge_base(),
+                use_recipient_history=True,
             )
 
             st.session_state["audit_record"] = create_audit_record(
